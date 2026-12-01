@@ -1,9 +1,11 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Threading;
+using UniversalRGB.Core.Cooling;
 using UniversalRGB.Core.Storage;
 using UniversalRGB.Desktop.Services;
 using UniversalRGB.Desktop.ViewModels;
 using UniversalRGB.Desktop.Views;
+using UniversalRGB.Hardware.Cooling;
 
 namespace UniversalRGB.Desktop;
 
@@ -20,6 +22,9 @@ public partial class App : Application
     private ControlCenter? _center;
     private TrayIconService? _tray;
     private UpdateManager? _updates;
+    private HardwareMonitor? _hardware;
+    private UsageMonitor? _usage;
+    private OverlayService? _overlay;
     private MainWindow? _window;
     private bool _exiting;
 
@@ -35,6 +40,13 @@ public partial class App : Application
             _log?.Error("Unobserved task exception.", a.Exception);
             a.SetObserved();
         };
+
+        // The elevated hardware helper (temperatures and fan control): no window, no tray, no setup.
+        if (SelfInstaller.HasArg(args, HostProtocol.Argument))
+        {
+            RunHardwareHost(_log);
+            return;
+        }
 
         // Uninstall (from Settings → Apps, or the Settings page).
         if (SelfInstaller.HasArg(args, SelfInstaller.UninstallArgument))
@@ -60,6 +72,16 @@ public partial class App : Application
         }
 
         _ = StartAppAsync(args);
+    }
+
+    private void RunHardwareHost(AppLog log)
+    {
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        _ = Task.Run(async () =>
+        {
+            var code = await HardwareHost.RunProcessAsync(log);
+            await Dispatcher.InvokeAsync(() => Shutdown(code));
+        });
     }
 
     private void RunUninstall(bool quiet)
@@ -157,10 +179,14 @@ public partial class App : Application
             return;
         }
 
+        ColorLibrary.Initialize(_services.Settings, _services.SaveSettings);
         _center = new ControlCenter(_services, Dispatcher);
         _updates = new UpdateManager(_center, log, Path.Combine(paths.Packages, "updates"),
             () => _window is { IsVisible: true } w && w.WindowState != WindowState.Minimized);
-        var main = new MainViewModel(_center, _updates);
+        _hardware = new HardwareMonitor(_services.Settings, _services.SaveSettings, log, Dispatcher);
+        _usage = new UsageMonitor(_services.Settings, _hardware, log);
+        _overlay = new OverlayService(_services.Settings, _services.SaveSettings, _usage, log);
+        var main = new MainViewModel(_center, _updates, _hardware, _usage, _overlay);
         _window = new MainWindow(main, _services.Settings);
         MainWindow = _window;
         _window.Closing += (_, args) =>
@@ -180,7 +206,7 @@ public partial class App : Application
             }
         };
 
-        _tray = new TrayIconService(_center, ShowMainWindow, ExitApplication);
+        _tray = new TrayIconService(_center, ShowMainWindow, ExitApplication, _overlay);
 
         // "--page devices" opens a specific page (dashboard, devices, lighting, profiles, drivers, settings).
         var pageIndex = Array.FindIndex(args, a => a.Equals("--page", StringComparison.OrdinalIgnoreCase));
@@ -195,8 +221,13 @@ public partial class App : Application
             _window.Show();
         }
 
+        _overlay.Initialize();
         await _center.StartAsync();
         _updates.Start();
+        if (_services.Settings.HardwareMonitorAutoStart)
+        {
+            _ = _hardware.StartAsync();
+        }
 
         if (SelfInstaller.HasArg(args, "--updated"))
         {
@@ -266,6 +297,15 @@ public partial class App : Application
         _log?.Info("Exiting.");
         try
         {
+            _overlay?.Dispose();
+            _usage?.Dispose();
+
+            // Tell the hardware helper first: it hands every fan back to the BIOS and exits (so updates can replace the EXE).
+            if (_hardware is not null)
+            {
+                await _hardware.DisposeAsync();
+            }
+
             if (_center is not null)
             {
                 await _center.ShutdownAsync();

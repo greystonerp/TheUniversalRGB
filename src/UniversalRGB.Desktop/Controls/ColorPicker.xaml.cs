@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using UniversalRGB.Core.Devices;
+using UniversalRGB.Desktop.Services;
 
 namespace UniversalRGB.Desktop.Controls;
 
@@ -14,10 +15,22 @@ public partial class ColorPicker : UserControl
         nameof(Color), typeof(Color), typeof(ColorPicker),
         new FrameworkPropertyMetadata(Colors.Cyan, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnColorPropertyChanged));
 
-    private static readonly string[] PresetHex =
+    /// <summary>
+    /// Vivid colors first, then softer and white tones. LEDs cannot show dark shades (they just look dim), so the
+    /// palette sticks to saturated colors and colors mixed with white.
+    /// </summary>
+    private static readonly (string Name, string Hex)[] Palette =
     [
-        "#22D3EE", "#3B82F6", "#34D399", "#FACC15", "#FB923C", "#F43F5E", "#FFF4E6", "#FFFFFF",
+        ("Red", "#FF1E1E"), ("Orange", "#FF6A00"), ("Amber", "#FFAA00"), ("Yellow", "#FFE600"),
+        ("Lime", "#9BFF00"), ("Green", "#00FF3C"), ("Spring green", "#00FFA2"), ("Cyan", "#00E5FF"),
+        ("Sky blue", "#009DFF"), ("Blue", "#1F3BFF"), ("Purple", "#8A2BFF"), ("Magenta", "#FF00D4"),
+        ("Hot pink", "#FF3D7F"), ("Coral", "#FF7F6B"), ("Peach", "#FFB48A"), ("Gold", "#FFC94A"),
+        ("Pale green", "#A8FF9E"), ("Aqua", "#7DFFE0"), ("Ice", "#BDF4FF"), ("Periwinkle", "#8FA2FF"),
+        ("Lavender", "#C9A7FF"), ("Pink", "#FFB3E6"), ("Warm white", "#FFD8A8"), ("White", "#FFFFFF"),
     ];
+
+    private static readonly IReadOnlyList<NamedSwatch> PaletteSwatches =
+        Palette.Select(p => NamedSwatch.From(p.Name, RgbColor.FromHex(p.Hex))).ToList();
 
     private double _hue;
     private double _saturation;
@@ -28,8 +41,17 @@ public partial class ColorPicker : UserControl
     public ColorPicker()
     {
         InitializeComponent();
-        Presets.ItemsSource = PresetHex.Select(h => (Brush)new BrushConverter().ConvertFromString(h)!).ToList();
-        Loaded += (_, _) => SyncFromColor(Color);
+        Presets.ItemsSource = PaletteSwatches;
+        SavedList.ItemsSource = ColorLibrary.Saved;
+        ColorLibrary.Saved.CollectionChanged += OnSavedChanged;
+        Unloaded += (_, _) => ColorLibrary.Saved.CollectionChanged -= OnSavedChanged;
+        Loaded += (_, _) =>
+        {
+            ColorLibrary.Saved.CollectionChanged -= OnSavedChanged;
+            ColorLibrary.Saved.CollectionChanged += OnSavedChanged;
+            UpdateSavedHint();
+            SyncFromColor(Color);
+        };
     }
 
     public Color Color
@@ -207,5 +229,24 @@ public partial class ColorPicker : UserControl
         {
             Color = brush.Color;
         }
+    }
+
+    private void OnSaveColor(object sender, RoutedEventArgs e) => ColorLibrary.Add(Color);
+
+    private void OnRemoveSaved(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: NamedSwatch swatch })
+        {
+            ColorLibrary.Remove(swatch.Name);
+            e.Handled = true;
+        }
+    }
+
+    private void OnSavedChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => UpdateSavedHint();
+
+    private void UpdateSavedHint()
+    {
+        SavedList.Visibility = ColorLibrary.Saved.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        SavedHint.Visibility = ColorLibrary.Saved.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 }

@@ -26,6 +26,15 @@
             <DataTemplate DataType="{x:Type vm:DevicesViewModel}">
                 <v:DevicesView/>
             </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:OverlayPageViewModel}">
+                <v:OverlayPage/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:UsageViewModel}">
+                <v:UsageView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:CoolingViewModel}">
+                <v:CoolingView/>
+            </DataTemplate>
             <DataTemplate DataType="{x:Type vm:LightingViewModel}">
                 <v:LightingView/>
             </DataTemplate>

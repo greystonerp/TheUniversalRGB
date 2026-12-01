@@ -1,6 +1,16 @@
 <UserControl x:Class="UniversalRGB.Desktop.Controls.ColorPicker"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ControlTemplate x:Key="SwatchButton" TargetType="Button">
+            <Border x:Name="B" CornerRadius="6" Background="{TemplateBinding Tag}" BorderBrush="#26FFFFFF" BorderThickness="1"/>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="B" Property="BorderBrush" Value="White"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+    </UserControl.Resources>
     <StackPanel>
         <!-- Saturation / value square -->
         <Grid x:Name="SvArea" Height="156" Cursor="Cross" ClipToBounds="True"
@@ -68,29 +78,50 @@
             <TextBlock Grid.Column="4" Text="B" Style="{StaticResource Caption}" HorizontalAlignment="Center"/>
         </Grid>
 
-        <!-- Presets -->
-        <ItemsControl x:Name="Presets" Margin="0,12,0,0">
+        <!-- Palette -->
+        <TextBlock Text="PALETTE" Style="{StaticResource Caption}" Margin="0,14,0,8"/>
+        <ItemsControl x:Name="Presets">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <UniformGrid Rows="1"/>
+                    <UniformGrid Columns="12"/>
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <Button Height="24" Margin="0,0,6,0" Padding="0" Click="OnPreset" Tag="{Binding}" ToolTip="{Binding}">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border x:Name="B" CornerRadius="6" Background="{Binding}" BorderBrush="#26FFFFFF" BorderThickness="1"/>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="B" Property="BorderBrush" Value="White"/>
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Button.Template>
+                    <Button Height="22" Margin="0,0,5,5" Padding="0" Click="OnPreset" Tag="{Binding Brush}" ToolTip="{Binding Name}"
+                            Template="{StaticResource SwatchButton}"/>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- My colors -->
+        <Grid Margin="0,10,0,8">
+            <TextBlock Text="MY COLORS" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+            <Button Style="{StaticResource LinkButton}" HorizontalAlignment="Right" Click="OnSaveColor" ToolTip="Save the current color to reuse it in any effect">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="Save current color" FontSize="12"/>
+                </StackPanel>
+            </Button>
+        </Grid>
+        <ItemsControl x:Name="SavedList">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Columns="12" VerticalAlignment="Top"/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Button Height="22" Margin="0,0,5,5" Padding="0" Click="OnPreset" MouseRightButtonUp="OnRemoveSaved" Tag="{Binding Brush}"
+                            Template="{StaticResource SwatchButton}">
+                        <Button.ToolTip>
+                            <TextBlock><Run Text="{Binding Name, Mode=OneWay}"/> · right-click to remove</TextBlock>
+                        </Button.ToolTip>
                     </Button>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+        <TextBlock x:Name="SavedHint" Style="{StaticResource TextDim}" TextWrapping="Wrap"
+                   Text="Colors you save here can be reused in any effect. Right-click one to remove it."/>
     </StackPanel>
 </UserControl>

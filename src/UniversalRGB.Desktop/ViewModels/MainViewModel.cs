@@ -14,7 +14,7 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private object _currentPage;
     [ObservableProperty] private ToastMessage? _toast;
 
-    public MainViewModel(ControlCenter center, UpdateManager updates)
+    public MainViewModel(ControlCenter center, UpdateManager updates, HardwareMonitor hardware, UsageMonitor usage, OverlayService overlay)
     {
         Center = center;
         Updates = updates;
@@ -24,6 +24,9 @@ public sealed partial class MainViewModel : ObservableObject
         Profiles = new ProfilesViewModel(center, this);
         Drivers = new DriversViewModel(center);
         Settings = new SettingsViewModel(center, updates);
+        Cooling = new CoolingViewModel(center, hardware, this);
+        Usage = new UsageViewModel(center, usage, overlay, key => NavigateCommand.Execute(key));
+        Overlay = new OverlayPageViewModel(overlay, usage);
         _currentPage = Dashboard;
 
         _toastTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4.5) };
@@ -49,6 +52,9 @@ public sealed partial class MainViewModel : ObservableObject
     public ProfilesViewModel Profiles { get; }
     public DriversViewModel Drivers { get; }
     public SettingsViewModel Settings { get; }
+    public CoolingViewModel Cooling { get; }
+    public UsageViewModel Usage { get; }
+    public OverlayPageViewModel Overlay { get; }
 
     public string Version { get; } = "v" + (typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "0.0.0");
 
@@ -56,6 +62,9 @@ public sealed partial class MainViewModel : ObservableObject
     {
         "devices" => "Devices",
         "lighting" => "Lighting Studio",
+        "cooling" => "Cooling",
+        "usage" => "Usage",
+        "overlay" => "Overlay",
         "profiles" => "Profiles",
         "drivers" => "Drivers & Dependencies",
         "settings" => "Settings",
@@ -66,6 +75,9 @@ public sealed partial class MainViewModel : ObservableObject
     {
         "devices" => "Detected hardware, what is actually controllable, and why.",
         "lighting" => "Pick an effect, tune it, and preview it live on your devices.",
+        "cooling" => "Temperatures for your hardware and the speed of each fan.",
+        "usage" => "Live CPU, GPU, memory, FPS, ping, disks, network and every sensor.",
+        "overlay" => "An on-screen panel for games: pick what it shows, how it looks and where it sits.",
         "profiles" => "Save, schedule, import and export lighting configurations.",
         "drivers" => "Diagnose missing requirements. Nothing is installed without your approval.",
         "settings" => "Backend connection, startup behaviour and engine options.",
@@ -80,11 +92,16 @@ public sealed partial class MainViewModel : ObservableObject
         {
             "devices" => Devices,
             "lighting" => Lighting,
+            "cooling" => Cooling,
+            "usage" => Usage,
+            "overlay" => Overlay,
             "profiles" => Profiles,
             "drivers" => Drivers,
             "settings" => Settings,
             _ => Dashboard,
         };
+        Usage.SetActive(key == "usage");
+        Overlay.SetActive(key == "overlay");
         OnPropertyChanged(nameof(PageTitle));
         OnPropertyChanged(nameof(PageSubtitle));
     }

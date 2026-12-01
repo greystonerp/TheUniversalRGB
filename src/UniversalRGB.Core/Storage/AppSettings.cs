@@ -38,6 +38,27 @@ public sealed class AppSettings
     public int FrameRate { get; set; } = 30;
     public bool RescanOnDeviceChange { get; set; } = true;
     public bool EnableProfileSchedules { get; set; } = true;
+
+    // Colors
+    /// <summary>Colors the user saved in the color picker ("My colors"), as #RRGGBB.</summary>
+    public List<string> SavedColors { get; set; } = [];
+
+    // Usage and overlay
+    /// <summary>Host pinged once a second while the Usage tab or the overlay is open.</summary>
+    public string PingHost { get; set; } = "1.1.1.1";
+
+    /// <summary>The overlay is on (it comes back on when the app starts).</summary>
+    public bool OverlayEnabled { get; set; }
+
+    /// <summary>The overlay's look and behavior (all set on the Overlay page).</summary>
+    public Usage.OverlayConfig Overlay { get; set; } = new();
+
+    // Cooling
+    /// <summary>Start the hardware helper (temperatures and fan control) when the app starts. Shows a UAC prompt each time.</summary>
+    public bool HardwareMonitorAutoStart { get; set; }
+
+    /// <summary>Fan speed rules by control id. Fans without a rule stay on the BIOS settings.</summary>
+    public List<Cooling.FanRule> FanRules { get; set; } = [];
 }
 
 public sealed class SettingsStore

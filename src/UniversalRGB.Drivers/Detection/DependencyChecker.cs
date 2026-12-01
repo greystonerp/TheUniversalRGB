@@ -17,6 +17,13 @@ public enum RequirementState
 
 public sealed record RequirementStatus(string Id, string Title, RequirementState State, string Detail, string? Hint = null);
 
+public enum PawnIoStatus
+{
+    NotInstalled,
+    NotRunning,
+    Running,
+}
+
 public sealed record DependencyReport
 {
     public string? OpenRgbPath { get; init; }
@@ -47,7 +54,8 @@ public static class DependencyChecker
         // Probing an already-connected server only adds noise to OpenRGB's log.
         var reachable = backendConnected || await OpenRgbInstallation.IsServerReachableAsync(settings.OpenRgbHost, settings.OpenRgbPort, TimeSpan.FromSeconds(1), cancellationToken)
             .ConfigureAwait(false);
-        var pawnIo = IsPawnIoInstalled();
+        var pawnIoStatus = GetPawnIoStatus();
+        var pawnIo = pawnIoStatus == PawnIoStatus.Running;
         var elevated = IsElevated();
         var smbusBlocked = running && findings?.SmbusUnavailable == true;
         var conflicts = ConflictDetector.Detect();
@@ -77,11 +85,17 @@ public static class DependencyChecker
                             ? "Universal RGB starts it in the background automatically."
                             : "Press Start OpenRGB server to run it in the background."),
 
-            pawnIo
-                ? new("pawnio", "PawnIO SMBus driver", RequirementState.Ok, "Installed. OpenRGB can reach SMBus devices when run as administrator.")
-                : new("pawnio", "PawnIO SMBus driver", RequirementState.Warning,
-                    "Not installed. Only needed for SMBus/I2C lighting: RGB memory, some motherboards and some graphics cards.",
+            pawnIoStatus switch
+            {
+                PawnIoStatus.Running => new("pawnio", "PawnIO driver", RequirementState.Ok,
+                    "Installed and running. OpenRGB (as administrator) and the Cooling page can reach SMBus, CPU and motherboard sensors."),
+                PawnIoStatus.NotRunning => new("pawnio", "PawnIO driver", RequirementState.Warning,
+                    "Installed but its driver is not running (Windows has no PawnIO device), so nothing can use it: RGB memory, CPU temperatures and motherboard fans stay unavailable.",
+                    "Install PawnIO again to repair it: it downloads the signed official installer and asks for your approval. Then restart Windows."),
+                _ => new("pawnio", "PawnIO driver", RequirementState.Warning,
+                    "Not installed. Needed for SMBus/I2C lighting (RGB memory, some motherboards and graphics cards) and for CPU temperatures and motherboard fans on the Cooling page.",
                     "Install PawnIO downloads the signed official installer and asks for your approval (kernel driver, needs administrator rights)."),
+            },
 
             AdministratorItem(pawnIo, smbusBlocked, openRgbElevated, settings.LaunchOpenRgbElevated, elevated),
 
@@ -128,6 +142,13 @@ public static class DependencyChecker
                 "Press Run OpenRGB as administrator. Windows asks once each time OpenRGB starts; Universal RGB itself stays a normal app.");
         }
 
+        if ((openRgbElevated == true || elevatedSetting) && !pawnIo)
+        {
+            return new("administrator", Title, RequirementState.Warning,
+                "OpenRGB is started as administrator, but the PawnIO driver isn't running, so SMBus devices such as RGB memory are still unreachable.",
+                "Install (or repair) PawnIO above, then press Restart OpenRGB.");
+        }
+
         if (openRgbElevated == true || elevatedSetting)
         {
             return new("administrator", Title, RequirementState.Ok, "OpenRGB is started as administrator, so SMBus devices such as RGB memory are reachable.");
@@ -139,7 +160,27 @@ public static class DependencyChecker
                 : "OpenRGB runs without administrator rights. That is enough for USB devices; SMBus devices (RGB memory) need administrator rights and PawnIO.");
     }
 
-    public static bool IsPawnIoInstalled()
+    /// <summary>True only when the PawnIO driver is installed and actually running (usable).</summary>
+    public static bool IsPawnIoInstalled() => GetPawnIoStatus() == PawnIoStatus.Running;
+
+    /// <summary>
+    /// PawnIO is a device driver: a healthy install has a PawnIO device, so Windows runs the driver from boot. A driver
+    /// that is registered but not running (e.g. its device was removed) cannot be used by OpenRGB or the sensors.
+    /// </summary>
+    public static PawnIoStatus GetPawnIoStatus()
+    {
+        try
+        {
+            using var service = new System.ServiceProcess.ServiceController("PawnIO");
+            return service.Status == System.ServiceProcess.ServiceControllerStatus.Running ? PawnIoStatus.Running : PawnIoStatus.NotRunning;
+        }
+        catch (InvalidOperationException)
+        {
+            return IsPawnIoRegistered() ? PawnIoStatus.NotRunning : PawnIoStatus.NotInstalled;
+        }
+    }
+
+    private static bool IsPawnIoRegistered()
     {
         try
         {

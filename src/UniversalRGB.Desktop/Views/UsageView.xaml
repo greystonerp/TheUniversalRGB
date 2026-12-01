@@ -1,0 +1,298 @@
+<UserControl x:Class="UniversalRGB.Desktop.Views.UsageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:UniversalRGB.Desktop.Controls">
+    <UserControl.Resources>
+        <Style x:Key="TileValue" TargetType="TextBlock" BasedOn="{StaticResource Mono}">
+            <Setter Property="FontSize" Value="28"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+        </Style>
+        <Style x:Key="TileSub" TargetType="TextBlock" BasedOn="{StaticResource TextDim}">
+            <Setter Property="Margin" Value="0,2,0,0"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style x:Key="StatValue" TargetType="TextBlock" BasedOn="{StaticResource Mono}">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Margin" Value="0,3,0,10"/>
+        </Style>
+        <DataTemplate x:Key="BarRow">
+            <StackPanel Margin="0,0,14,9">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding Name}" Style="{StaticResource TextMuted}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Grid.Column="1" Text="{Binding PercentText}" Style="{StaticResource Mono}" FontSize="12.5"/>
+                </Grid>
+                <Grid Height="5" Margin="0,4,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="{Binding Filled}"/>
+                        <ColumnDefinition Width="{Binding Rest}"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.ColumnSpan="2" Background="{StaticResource Bg2}" CornerRadius="2.5"/>
+                    <Border Background="{StaticResource Accent}" CornerRadius="2.5"/>
+                </Grid>
+                <TextBlock Text="{Binding Detail}" Style="{StaticResource TextDim}" FontSize="11.5" Margin="0,3,0,0"
+                           Visibility="{Binding HasDetail, Converter={StaticResource BoolToVis}}"/>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <Border Background="{StaticResource AmberSoft}" BorderBrush="#40FBBF24" BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,0,0,16"
+                Visibility="{Binding HardwareOff, Converter={StaticResource BoolToVis}}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource Body}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"
+                           Text="FPS, temperatures, clocks and power come from the hardware monitor (Windows asks for approval when it starts). Everything else works without it."/>
+                <Button Grid.Column="1" Content="Start hardware monitor" Style="{StaticResource PrimaryButton}" Margin="14,0,0,0" Command="{Binding StartMonitorCommand}"/>
+            </Grid>
+        </Border>
+
+        <!-- Live tiles -->
+        <UniformGrid Columns="5">
+            <Border Style="{StaticResource Card}" Margin="0,0,12,0" Padding="18,16">
+                <StackPanel>
+                    <TextBlock Text="CPU" Style="{StaticResource Caption}"/>
+                    <TextBlock Text="{Binding CpuValue}" Style="{StaticResource TileValue}" Foreground="#60A5FA"/>
+                    <TextBlock Text="{Binding CpuSub}" Style="{StaticResource TileSub}"/>
+                    <controls:Sparkline Height="46" Margin="0,12,0,0" Values="{Binding CpuHistory}" Maximum="100" Stroke="#60A5FA"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,12,0" Padding="18,16">
+                <StackPanel>
+                    <TextBlock Text="GPU" Style="{StaticResource Caption}"/>
+                    <TextBlock Text="{Binding GpuValue}" Style="{StaticResource TileValue}" Foreground="#38BDF8"/>
+                    <TextBlock Text="{Binding GpuSub}" Style="{StaticResource TileSub}"/>
+                    <controls:Sparkline Height="46" Margin="0,12,0,0" Values="{Binding GpuHistory}" Maximum="100" Stroke="#38BDF8"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,12,0" Padding="18,16">
+                <StackPanel>
+                    <TextBlock Text="RAM" Style="{StaticResource Caption}"/>
+                    <TextBlock Text="{Binding RamValue}" Style="{StaticResource TileValue}" Foreground="#C084FC"/>
+                    <TextBlock Text="{Binding RamSub}" Style="{StaticResource TileSub}"/>
+                    <controls:Sparkline Height="46" Margin="0,12,0,0" Values="{Binding RamHistory}" Maximum="100" Stroke="#C084FC"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,12,0" Padding="18,16">
+                <StackPanel>
+                    <TextBlock Text="FPS" Style="{StaticResource Caption}"/>
+                    <TextBlock Text="{Binding FpsValue}" Style="{StaticResource TileValue}" Foreground="#4ADE80"/>
+                    <TextBlock Text="{Binding FpsSub}" Style="{StaticResource TileSub}"/>
+                    <controls:Sparkline Height="46" Margin="0,12,0,0" Values="{Binding FpsHistory}" Stroke="#4ADE80"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Padding="18,16">
+                <StackPanel>
+                    <TextBlock Text="PING" Style="{StaticResource Caption}"/>
+                    <TextBlock Text="{Binding PingValue}" Style="{StaticResource TileValue}" Foreground="#F472B6"/>
+                    <TextBlock Text="{Binding PingSub}" Style="{StaticResource TileSub}"/>
+                    <controls:Sparkline Height="46" Margin="0,12,0,0" Values="{Binding PingHistory}" Stroke="#F472B6"/>
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <Grid Margin="0,20,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="20"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="20"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Frames and CPU threads -->
+            <StackPanel>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Frame performance" Style="{StaticResource H2}"/>
+                        <TextBlock Text="{Binding FrameApi}" Style="{StaticResource TextDim}" Margin="0,4,0,10"/>
+                        <UniformGrid Columns="3">
+                            <StackPanel>
+                                <TextBlock Text="AVERAGE" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding FrameAvg}" Style="{StaticResource StatValue}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="MIN / MAX" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding FrameMinMax}" Style="{StaticResource StatValue}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="FRAMETIME" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding FrameTime}" Style="{StaticResource StatValue}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="1% LOW" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding FrameLow1}" Style="{StaticResource StatValue}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="0.1% LOW" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding FrameLow01}" Style="{StaticResource StatValue}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="STUTTERS (10 S)" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding FrameStutters}" Style="{StaticResource StatValue}"/>
+                            </StackPanel>
+                        </UniformGrid>
+                        <TextBlock Text="FRAMETIME (60 S)" Style="{StaticResource Caption}" Margin="0,4,0,6"/>
+                        <controls:Sparkline Height="50" Values="{Binding FrameTimeHistory}" Stroke="#60A5FA"/>
+                        <TextBlock Style="{StaticResource TextDim}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                   Text="For the app in front, over the last 10 seconds. Lows are the frame rate of the slowest 1% and 0.1% of frames; a stutter is a frame that took over 2.5x the usual time."/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,20,0,0">
+                    <StackPanel>
+                        <TextBlock Text="CPU threads" Style="{StaticResource H2}" Margin="0,0,0,12"/>
+                        <ItemsControl ItemsSource="{Binding Cores}" ItemTemplate="{StaticResource BarRow}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="2" VerticalAlignment="Top"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Memory, GPU, disks -->
+            <StackPanel Grid.Column="2">
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Memory and GPU" Style="{StaticResource H2}" Margin="0,0,0,12"/>
+                        <UniformGrid Columns="2">
+                            <StackPanel>
+                                <TextBlock Text="RAM SPEED" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding RamSpeedText}" Style="{StaticResource StatValue}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="PAGEFILE" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding PagefileText}" Style="{StaticResource StatValue}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="VRAM" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding VramText}" Style="{StaticResource StatValue}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="SHARED GPU MEMORY" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding SharedGpuText}" Style="{StaticResource StatValue}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="VIDEO ENCODE" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding EncodeText}" Style="{StaticResource StatValue}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="VIDEO DECODE" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding DecodeText}" Style="{StaticResource StatValue}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="CPU POWER" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding CpuPowerText}" Style="{StaticResource StatValue}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="GPU POWER" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding GpuPowerText}" Style="{StaticResource StatValue}"/>
+                            </StackPanel>
+                        </UniformGrid>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,20,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Disk activity" Style="{StaticResource H2}" Margin="0,0,0,12"/>
+                        <ItemsControl ItemsSource="{Binding Disks}" ItemTemplate="{StaticResource BarRow}"/>
+                        <TextBlock Text="Drive space" Style="{StaticResource H3}" Margin="0,10,0,10"/>
+                        <ItemsControl ItemsSource="{Binding Drives}" ItemTemplate="{StaticResource BarRow}"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Network, overlay, battery -->
+            <StackPanel Grid.Column="4">
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Network" Style="{StaticResource H2}" Margin="0,0,0,12"/>
+                        <UniformGrid Columns="2">
+                            <StackPanel>
+                                <TextBlock Text="DOWNLOAD" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding DownText}" Style="{StaticResource StatValue}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="UPLOAD" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding UpText}" Style="{StaticResource StatValue}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="JITTER" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding JitterText}" Style="{StaticResource StatValue}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="PACKET LOSS" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding LossText}" Style="{StaticResource StatValue}"/>
+                            </StackPanel>
+                        </UniformGrid>
+                        <TextBlock Text="PING HOST" Style="{StaticResource Caption}" Margin="0,6,0,6"/>
+                        <TextBox Text="{Binding PingHost, UpdateSourceTrigger=LostFocus}" ToolTip="Pinged once a second while this tab or the overlay is open"/>
+                        <TextBlock Style="{StaticResource TextDim}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                   Text="1.1.1.1 (Cloudflare) measures your internet connection. Use your router's address (often 192.168.1.1) to check your home network. Jitter and loss cover the last 30 pings."/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,20,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Overlay" Style="{StaticResource H2}"/>
+                        <CheckBox Content="Show overlay" IsChecked="{Binding OverlayOn}" Margin="0,12,0,0"/>
+                        <TextBlock Text="{Binding HotkeyHint}" Style="{StaticResource TextMuted}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding HiddenText}" Style="{StaticResource TextMuted}" Foreground="{StaticResource Amber}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                   Visibility="{Binding HiddenText, Converter={StaticResource NullToVis}}"/>
+                        <Button Content="Customize the overlay" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,14,0,0"
+                                Command="{Binding OpenOverlaySettingsCommand}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,20,0,0" Visibility="{Binding HasBattery, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Text="Battery" Style="{StaticResource H2}"/>
+                        <TextBlock Text="{Binding BatteryText}" Style="{StaticResource Mono}" FontSize="16" Margin="0,10,0,0"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+
+        <!-- Every sensor the hardware monitor reads -->
+        <Border Style="{StaticResource Card}" Margin="0,20,0,0" Visibility="{Binding HasSensors, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="All sensors" Style="{StaticResource H2}"/>
+                <TextBlock Text="Everything your hardware reports: temperatures, clocks, power, voltages, loads and memory." Style="{StaticResource TextDim}" Margin="0,4,0,12"/>
+                <ItemsControl ItemsSource="{Binding SensorGroups}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="3" VerticalAlignment="Top"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,0,24,16" VerticalAlignment="Top">
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" Margin="0,0,0,6" TextTrimming="CharacterEllipsis"/>
+                                <ItemsControl ItemsSource="{Binding Rows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,0,0,3">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Name}" Style="{StaticResource TextMuted}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,0,10,0"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Value}" Style="{StaticResource Mono}" FontSize="12"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

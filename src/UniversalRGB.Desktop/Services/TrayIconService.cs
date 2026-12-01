@@ -9,15 +9,17 @@ public sealed class TrayIconService : IDisposable
     private readonly ControlCenter _center;
     private readonly Action _show;
     private readonly Action _exit;
+    private readonly OverlayService _overlay;
     private readonly Forms.NotifyIcon _icon;
     private readonly Forms.ContextMenuStrip _menu = new();
     private bool _balloonShown;
 
-    public TrayIconService(ControlCenter center, Action show, Action exit)
+    public TrayIconService(ControlCenter center, Action show, Action exit, OverlayService overlay)
     {
         _center = center;
         _show = show;
         _exit = exit;
+        _overlay = overlay;
 
         using var stream = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/app.ico"))!.Stream;
         _icon = new Forms.NotifyIcon
@@ -64,6 +66,10 @@ public sealed class TrayIconService : IDisposable
         _menu.Items.Add(profiles);
         _menu.Items.Add(_center.LightingPaused ? "Resume lighting" : "Pause lighting", null,
             async (_, _) => await _center.SetPausedAsync(!_center.LightingPaused));
+        _menu.Items.Add(new Forms.ToolStripMenuItem($"Overlay ({OverlayService.HotkeyText})", null, (_, _) => _overlay.Toggle())
+        {
+            Checked = _overlay.IsEnabled,
+        });
         _menu.Items.Add(new Forms.ToolStripSeparator());
         _menu.Items.Add("Exit", null, (_, _) => _exit());
     }

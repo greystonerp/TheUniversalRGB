@@ -82,14 +82,14 @@ public sealed record EffectOption(
     public static IReadOnlyList<EffectOption> All { get; } =
     [
         new(EffectKind.Static, "Static", "One solid color", "", 1, 1, false, false),
-        new(EffectKind.Breathing, "Breathing", "Smooth brightness pulse", "", 1, 4, true, false),
+        new(EffectKind.Breathing, "Breathing", "Smooth brightness pulse", "", 1, 8, true, false),
         new(EffectKind.RainbowWave, "Rainbow Wave", "Spectrum flowing across LEDs", "", 0, 0, true, true),
         new(EffectKind.SpectrumCycle, "Spectrum Cycle", "Whole device fades through hues", "", 0, 0, true, true),
-        new(EffectKind.ColorCycle, "Color Cycle", "Crossfade through chosen colors", "", 2, 6, true, false),
-        new(EffectKind.Gradient, "Gradient", "Blend across LEDs (speed 0 = still)", "", 2, 6, true, true),
+        new(EffectKind.ColorCycle, "Color Cycle", "Crossfade through chosen colors", "", 2, 12, true, false),
+        new(EffectKind.Gradient, "Gradient", "Blend across LEDs (speed 0 = still)", "", 2, 12, true, true),
         new(EffectKind.Comet, "Comet", "A running light with a tail", "", 1, 2, true, true),
         new(EffectKind.Temperature, "Temperature", "Color follows GPU temperature", "", 2, 5, false, false),
-        new(EffectKind.MusicReactive, "Music Reactive", "Responds to what the PC is playing", "", 1, 4, false, true),
+        new(EffectKind.MusicReactive, "Music Reactive", "Responds to what the PC is playing", "", 1, 8, false, true),
         new(EffectKind.Off, "Off", "Turn lighting off", "", 0, 0, false, false),
     ];
 

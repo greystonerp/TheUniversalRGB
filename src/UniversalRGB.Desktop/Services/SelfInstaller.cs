@@ -151,11 +151,19 @@ public static class SelfInstaller
         {
             using (process)
             {
-                if (!process.WaitForExit(8000))
+                try
                 {
-                    log.Warn($"Universal RGB (pid {process.Id}) did not exit in time; ending it to finish setup.");
-                    process.Kill();
-                    process.WaitForExit(3000);
+                    if (!process.WaitForExit(8000))
+                    {
+                        log.Warn($"Universal RGB (pid {process.Id}) did not exit in time; ending it to finish setup.");
+                        process.Kill();
+                        process.WaitForExit(3000);
+                    }
+                }
+                catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or NotSupportedException)
+                {
+                    // e.g. the elevated hardware helper, which this setup may not stop; it exits on its own when the app closes.
+                    log.Warn($"Could not wait for or end Universal RGB (pid {process.Id}).", ex);
                 }
             }
         }

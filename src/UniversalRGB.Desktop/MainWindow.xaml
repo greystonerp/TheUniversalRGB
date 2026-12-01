@@ -83,6 +83,15 @@
                     <RadioButton GroupName="nav" Style="{StaticResource NavButton}" Tag="&#xE790;" Content="Lighting Studio"
                                  Command="{Binding NavigateCommand}" CommandParameter="lighting"
                                  IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=lighting}"/>
+                    <RadioButton GroupName="nav" Style="{StaticResource NavButton}" Tag="&#xE9CA;" Content="Cooling"
+                                 Command="{Binding NavigateCommand}" CommandParameter="cooling"
+                                 IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=cooling}"/>
+                    <RadioButton GroupName="nav" Style="{StaticResource NavButton}" Tag="&#xE9D2;" Content="Usage"
+                                 Command="{Binding NavigateCommand}" CommandParameter="usage"
+                                 IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=usage}"/>
+                    <RadioButton GroupName="nav" Style="{StaticResource NavButton}" Tag="&#xE7F4;" Content="Overlay"
+                                 Command="{Binding NavigateCommand}" CommandParameter="overlay"
+                                 IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=overlay}"/>
                     <RadioButton GroupName="nav" Style="{StaticResource NavButton}" Tag="&#xE8F1;" Content="Profiles"
                                  Command="{Binding NavigateCommand}" CommandParameter="profiles"
                                  IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=profiles}"/>
@@ -95,7 +104,7 @@
 
                     <Border Margin="4,22,4,0" Height="2" CornerRadius="1" Background="{StaticResource RgbGradient}" Opacity="0.85"/>
                     <TextBlock Margin="12,12,8,0" Style="{StaticResource TextDim}" FontSize="11.5"
-                               Text="Lighting only. Fan and pump speeds are never changed."/>
+                               Text="Fan speeds only change when you set them on the Cooling page."/>
                 </StackPanel>
             </DockPanel>
         </Border>

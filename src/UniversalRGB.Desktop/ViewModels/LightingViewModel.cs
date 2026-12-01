@@ -6,6 +6,7 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using UniversalRGB.Core.Compatibility;
+using UniversalRGB.Core.Cooling;
 using UniversalRGB.Core.Devices;
 using UniversalRGB.Core.Lighting;
 using UniversalRGB.Core.Profiles;
@@ -30,6 +31,8 @@ public sealed partial class ColorSlot : ObservableObject
 
     partial void OnColorChanged(Color value) => Brush.Color = value;
 }
+
+public sealed record PaletteOption(string Name, IReadOnlyList<RgbColor> Colors, Brush Swatch);
 
 public sealed record TargetOption(string? DeviceId, string Name, string Detail);
 
@@ -117,6 +120,13 @@ public sealed partial class LightingViewModel : ObservableObject
 
     public ObservableCollection<ColorSlot> Colors { get; } = [];
 
+    /// <summary>One-click color themes for effects that use two or more colors.</summary>
+    public IReadOnlyList<PaletteOption> Palettes { get; } = ColorPalettes.All
+        .Select(p => new PaletteOption(p.Name, p.Colors, Shell.SwatchFor(new LightingEffect { Kind = EffectKind.Gradient, Colors = p.Colors })))
+        .ToList();
+
+    public bool ShowPalettes => SelectedEffect.MaxColors >= 2;
+
     public ObservableCollection<DeviceToggle> DeviceToggles { get; } = [];
 
     public ObservableCollection<LedSwatch> PreviewLeds { get; } = [];
@@ -173,6 +183,18 @@ public sealed partial class LightingViewModel : ObservableObject
         Colors.Add(slot);
         SelectedSlot = slot;
         ColorsChanged();
+        Commit();
+    }
+
+    [RelayCommand]
+    private void ApplyPalette(PaletteOption palette)
+    {
+        if (!ShowPalettes)
+        {
+            return;
+        }
+
+        SetColors(ColorPalettes.Fit(palette.Colors, Math.Max(1, SelectedEffect.MinColors), SelectedEffect.MaxColors));
         Commit();
     }
 
@@ -275,6 +297,7 @@ public sealed partial class LightingViewModel : ObservableObject
     partial void OnSelectedEffectChanged(EffectOption value)
     {
         OnPropertyChanged(nameof(ShowColors));
+        OnPropertyChanged(nameof(ShowPalettes));
         OnPropertyChanged(nameof(ShowSpeed));
         OnPropertyChanged(nameof(ShowDirection));
         OnPropertyChanged(nameof(ShowTemperature));
@@ -341,9 +364,21 @@ public sealed partial class LightingViewModel : ObservableObject
 
     partial void OnReverseChanged(bool value) => Commit();
 
-    partial void OnTemperatureLowChanged(double value) => Commit();
+    public string TemperatureLowText => TemperatureText.Both(TemperatureLow);
 
-    partial void OnTemperatureHighChanged(double value) => Commit();
+    public string TemperatureHighText => TemperatureText.Both(TemperatureHigh);
+
+    partial void OnTemperatureLowChanged(double value)
+    {
+        OnPropertyChanged(nameof(TemperatureLowText));
+        Commit();
+    }
+
+    partial void OnTemperatureHighChanged(double value)
+    {
+        OnPropertyChanged(nameof(TemperatureHighText));
+        Commit();
+    }
 
     partial void OnAudioSensitivityChanged(double value) => Commit();
 
@@ -535,7 +570,7 @@ public sealed partial class LightingViewModel : ObservableObject
         SignalText = effect.Kind switch
         {
             EffectKind.Temperature => temperature is { } t
-                ? string.Create(CultureInfo.CurrentCulture, $"GPU {t:0} °C ({_center.Services.Temperature.SourceName})")
+                ? $"GPU {TemperatureText.Both(t)} ({_center.Services.Temperature.SourceName})"
                 : _center.Services.Temperature.IsAvailable ? "Waiting for a GPU temperature reading… (turn on Live on devices)" : "No trusted temperature source found (nvidia-smi).",
             EffectKind.MusicReactive => _center.Services.Audio.IsAvailable
                 ? string.Create(CultureInfo.CurrentCulture, $"Audio level {_center.Services.Audio.Level * 100:0}%  ·  listens to playback only, never the microphone")
